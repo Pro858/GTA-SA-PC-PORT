@@ -1,0 +1,39 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: ZIP varsa ac
+        run: if [ -f GtaLauncher.zip ]; then unzip -o GtaLauncher.zip; fi
+
+      - name: Layiheni tap
+        run: |
+          FILE=$(find . -name settings.gradle | head -n 1)
+          if [ -z "$FILE" ]; then echo "settings.gradle tapilmadi"; exit 1; fi
+          echo "PROJECT_DIR=$(dirname "$FILE")" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "8.7"
+
+      - name: APK yig
+        run: gradle -p "$PROJECT_DIR" assembleDebug
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: GtaLauncher-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
